@@ -91,7 +91,13 @@ class TestFdaScreening(unittest.TestCase):
         self.assertEqual(assess(uc, FWS).fda_posture, "likely_device")
 
     def test_unreviewable_rationale_is_a_device(self):
-        uc = UseCase(name="opaque score", attributes={"rationale_reviewable": False})
+        """Updated 2026-07: this test originally omitted makes_clinical_claim and
+        so pinned the over-firing bug. The CDS exclusion criteria only bite for
+        software making a clinical claim about an identified patient."""
+        uc = UseCase(
+            name="opaque score",
+            attributes={"makes_clinical_claim": True, "rationale_reviewable": False},
+        )
         self.assertEqual(assess(uc, FWS).fda_posture, "likely_device")
 
     def test_admin_tool_is_not_a_device(self):
@@ -116,6 +122,113 @@ class TestFdaScreening(unittest.TestCase):
             },
         )
         self.assertEqual(assess(uc, FWS).fda_posture, "likely_device")
+
+
+class TestOverFiringRegressions(unittest.TestCase):
+    """Both of these shipped broken in the first draft and were caught by
+    running real cases through the tool. Over-firing a device determination is
+    not a safe default: it buries the genuine device cases in noise and trains
+    a committee to stop reading the output."""
+
+    def test_opaque_score_without_clinical_claim_is_not_a_device(self):
+        """A payer population-health ranking is not point-of-care CDS."""
+        uc = UseCase(
+            name="payer ranking",
+            attributes={
+                "makes_clinical_claim": False,
+                "rationale_reviewable": False,
+                "processes_medical_images": False,
+                "processes_device_signals": False,
+            },
+        )
+        self.assertEqual(assess(uc, FWS).fda_posture, "likely_not_device")
+
+    def test_opaque_score_with_clinical_claim_is_a_device(self):
+        uc = UseCase(
+            name="bedside score",
+            attributes={"makes_clinical_claim": True, "rationale_reviewable": False},
+        )
+        self.assertEqual(assess(uc, FWS).fda_posture, "likely_device")
+
+    def test_retraining_alone_is_not_a_pccp_candidate(self):
+        """PCCP is a mechanism for modifying a REGULATED device."""
+        uc = UseCase(
+            name="ambient scribe",
+            attributes={
+                "retrained_periodically": True,
+                "is_medical_device": False,
+                "processes_medical_images": False,
+                "processes_device_signals": False,
+                "makes_clinical_claim": False,
+            },
+        )
+        self.assertEqual(assess(uc, FWS).fda_posture, "likely_not_device")
+
+    def test_retraining_a_device_is_a_pccp_candidate(self):
+        uc = UseCase(
+            name="imaging model",
+            attributes={"retrained_periodically": True, "processes_medical_images": True},
+        )
+        self.assertIn(
+            assess(uc, FWS).fda_posture, {"likely_device", "pccp_candidate"}
+        )
+
+
+class TestHazardsAreNotLaw(unittest.TestCase):
+    """The credibility property: judgement must never render as citation."""
+
+    def test_hazards_are_kept_out_of_legal_findings(self):
+        uc = UseCase(name="proxy", attributes={"target_is_proxy": True})
+        result = assess(uc, FWS)
+        self.assertTrue(result.hazards)
+        for f in result.findings:
+            self.assertNotIn("hazard", f.rule_id)
+
+    def test_every_hazard_citation_disclaims_itself(self):
+        for rule in FWS["clinical_hazards"].rules:
+            with self.subTest(rule=rule.id):
+                self.assertIn("NOT A LEGAL CITATION", rule.citation.upper())
+
+    def test_cost_proxy_fires_the_obermeyer_hazard(self):
+        uc = UseCase(name="cost model", attributes={"target_variable": "cost"})
+        ids = {h.rule_id for h in assess(uc, FWS).hazards}
+        self.assertIn("hazard-proxy-target", ids)
+
+    def test_dossier_labels_hazards_as_not_obligations(self):
+        uc = UseCase(name="proxy", attributes={"target_is_proxy": True})
+        text = render(assess(uc, FWS), FWS)
+        self.assertIn("These are not legal obligations", text)
+
+
+class TestCaseLibrary(unittest.TestCase):
+    """Every shipped case must load, assess, and render."""
+
+    def _cases(self):
+        import yaml
+        for path in sorted((ROOT / "cases").glob("*.yaml")):
+            yield path, yaml.safe_load(path.read_text())
+
+    def test_all_cases_assess_and_render(self):
+        for path, raw in self._cases():
+            with self.subTest(case=path.name):
+                result = assess(UseCase.from_dict(raw), FWS)
+                self.assertTrue(render(result, FWS))
+
+    def test_cases_produce_differentiated_postures(self):
+        """If every case returns the same answer the tool is not discriminating."""
+        postures = set()
+        for _, raw in self._cases():
+            postures.add(assess(UseCase.from_dict(raw), FWS).fda_posture)
+        self.assertGreaterEqual(len(postures), 2)
+
+    def test_cost_proxy_is_legally_clear_but_hazardous(self):
+        """The case that justifies the hazards layer existing at all."""
+        import yaml
+        raw = yaml.safe_load((ROOT / "cases" / "population_health_risk_cost_proxy.yaml").read_text())
+        result = assess(UseCase.from_dict(raw), FWS)
+        self.assertEqual(result.fda_posture, "likely_not_device")
+        self.assertIsNone(result.eu_tier)
+        self.assertGreaterEqual(len(result.hazards), 3)
 
 
 class TestOncObligations(unittest.TestCase):

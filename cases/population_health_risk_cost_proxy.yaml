@@ -1,0 +1,55 @@
+name: Population health risk stratification trained on cost
+vendor: Payer analytics vendor (archetype)
+owner: "UNASSIGNED"
+
+description: >
+  Ranks a managed population by predicted future healthcare cost, and the top
+  percentile is enrolled into a care-management programme with finite capacity.
+  Marketed as identifying the patients with the greatest health needs.
+
+  This is the canonical documented fairness failure in healthcare AI. Obermeyer
+  et al. (Science, 2019) showed a widely deployed algorithm of exactly this
+  design assigned equal risk scores to Black and white patients who were not
+  equally sick, because it predicted COST and unequal access makes cost a
+  biased proxy for NEED. Remediating the target variable more than doubled the
+  fraction of Black patients identified for extra care.
+
+  Nothing here is proprietary. Included because no statute in this tool would
+  have stopped it, which is the entire argument for the hazards layer.
+
+attributes:
+  # Deliberately false. This tool allocates finite care-management capacity; it
+  # does not inform diagnosis or treatment of an identified patient at the point
+  # of care, and FDA has not generally treated care-management analytics as
+  # devices. Modelling it honestly is the point of this case: every legal layer
+  # in this tool CLEARS it, and it still caused documented racial harm at scale.
+  # That gap is the entire argument for keeping a hazards layer.
+  makes_clinical_claim: false
+  clinical_function: risk_stratification
+  deployment_context: population_health
+  interacts_with_patients: false
+
+  processes_medical_images: false
+  processes_device_signals: false
+  output_is_directive: false
+  rationale_reviewable: false
+  retrained_periodically: true
+
+  surfaced_in_certified_health_it: false
+  is_predictive_model: true
+  locally_tuned: true
+
+  is_medical_device: false
+  requires_notified_body: false
+  performs_social_scoring: false
+  infers_emotion: false
+  generates_synthetic_content: false
+
+  # The finding that matters.
+  target_is_proxy: true
+  target_variable: cost
+  fires_unsolicited_alerts: false
+  externally_validated: false
+  locally_validated: false
+  accountable_owner_named: false
+  disable_path_documented: false

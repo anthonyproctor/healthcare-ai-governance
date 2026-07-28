@@ -1,0 +1,43 @@
+name: Large vessel occlusion detection and triage on CT angiography
+vendor: Imaging AI vendor (archetype)
+owner: Chair of Radiology
+
+description: >
+  Analyses CT angiography studies, detects suspected large vessel occlusion,
+  and pushes a priority notification to the stroke team in parallel with the
+  radiologist's read, to compress door-to-intervention time.
+
+  Included as the clean device case. It fails the FDA CDS exclusion on the very
+  first criterion and needs no further argument, which is exactly what a triage
+  tool should make obvious in one line rather than three meetings.
+
+attributes:
+  makes_clinical_claim: true
+  clinical_function: triage_notification
+  deployment_context: emergency
+  interacts_with_patients: false
+
+  # Decisive: analyses a medical image. CDS exclusion unavailable, full stop.
+  processes_medical_images: true
+  processes_device_signals: false
+  output_is_directive: false
+  rationale_reviewable: true
+  retrained_periodically: true
+
+  surfaced_in_certified_health_it: false
+  is_predictive_model: true
+  locally_tuned: false
+
+  is_medical_device: true
+  requires_notified_body: true
+  performs_social_scoring: false
+  infers_emotion: false
+  generates_synthetic_content: false
+
+  target_is_proxy: false
+  fires_unsolicited_alerts: true
+  alert_precision_characterized: true
+  externally_validated: true
+  locally_validated: false
+  accountable_owner_named: true
+  disable_path_documented: true

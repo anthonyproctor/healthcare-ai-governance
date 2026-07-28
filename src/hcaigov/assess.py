@@ -44,9 +44,19 @@ class Finding:
 
 
 @dataclass
+class Hazard:
+    rule_id: str
+    hazard: str
+    citation: str
+    description: str
+    remediation: str
+
+
+@dataclass
 class Assessment:
     use_case: UseCase
     findings: list[Finding] = field(default_factory=list)
+    hazards: list[Hazard] = field(default_factory=list)
     open_questions: list[str] = field(default_factory=list)
     controls: list[dict[str, str]] = field(default_factory=list)
 
@@ -86,11 +96,27 @@ def assess(use_case: UseCase, frameworks: dict[str, Framework]) -> Assessment:
     missing: set[str] = set()
 
     for fw in frameworks.values():
+        advisory = bool(fw.raw.get("is_advisory"))
         for rule in fw.rules:
             fired, miss = evaluate(rule, attrs)
             missing.update(miss)
-            if fired:
-                result.findings.append(
+            if not fired:
+                continue
+            if advisory:
+                # Judgement, not law. Kept out of `findings` entirely so it can
+                # never be mistaken for a regulatory determination.
+                raw = next(r for r in fw.raw.get("rules", []) if r["id"] == rule.id)
+                result.hazards.append(
+                    Hazard(
+                        rule_id=rule.id,
+                        hazard=rule.outcome_value,
+                        citation=" ".join((rule.citation or "").split()),
+                        description=" ".join(rule.description.split()),
+                        remediation=" ".join((raw.get("remediation") or "").split()),
+                    )
+                )
+                continue
+            result.findings.append(
                     Finding(
                         framework=fw.name,
                         rule_id=rule.id,

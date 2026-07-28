@@ -53,7 +53,7 @@ class Framework:
     rules: list[Rule] = field(default_factory=list)
 
 
-OUTCOME_KEYS = ("tier", "obligation", "posture")
+OUTCOME_KEYS = ("tier", "obligation", "posture", "hazard")
 
 
 def load_frameworks(directory: Path | None = None) -> dict[str, Framework]:
@@ -110,17 +110,27 @@ def evaluate(rule: Rule, attrs: dict[str, Any]) -> tuple[bool, list[str]]:
     """
     missing: list[str] = []
 
+    def one(p: dict[str, Any]) -> bool:
+        """A single predicate, or a nested any_of group."""
+        if "any_of" in p:
+            sub = []
+            for q in p["any_of"]:
+                r = _predicate(q, attrs)
+                if r is UNKNOWN:
+                    missing.append(q["attribute"])
+                    sub.append(False)
+                else:
+                    sub.append(r)
+            return any(sub)
+        r = _predicate(p, attrs)
+        if r is UNKNOWN:
+            missing.append(p["attribute"])
+            return False
+        return r
+
     def run(block: dict[str, Any]) -> bool:
         if "all" in block:
-            results = []
-            for p in block["all"]:
-                r = _predicate(p, attrs)
-                if r is UNKNOWN:
-                    missing.append(p["attribute"])
-                    results.append(False)
-                else:
-                    results.append(r)
-            return all(results)
+            return all(one(p) for p in [*block["all"]])
         if "any" in block:
             results = []
             for p in block["any"]:
@@ -145,6 +155,11 @@ def known_attributes(frameworks: dict[str, Framework]) -> set[str]:
         for rule in fw.rules:
             for block in rule.when.values():
                 for pred in block:
-                    if isinstance(pred, dict) and "attribute" in pred:
+                    if not isinstance(pred, dict):
+                        continue
+                    if "attribute" in pred:
                         names.add(pred["attribute"])
+                    for q in pred.get("any_of", []):
+                        if isinstance(q, dict) and "attribute" in q:
+                            names.add(q["attribute"])
     return names

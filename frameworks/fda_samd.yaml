@@ -59,14 +59,25 @@ rules:
     posture: likely_device
     citation: FD&C Act 520(o)(1)(E)(iii) and (iv)
     description: >
-      Output is directive rather than advisory, or the clinician cannot
-      independently review the basis, so the exclusion is unavailable.
+      Software that makes a clinical claim about an identified patient AND
+      either issues a directive output or hides its basis from the clinician
+      cannot use the CDS exclusion.
+    note: >
+      Gated on makes_clinical_claim from 2026-07. Without that gate this rule
+      fired on any opaque score, including payer population-health rankings
+      that never reach a clinician at the point of care and are therefore not
+      in CDS scope at all. Over-firing a device determination is not a safe
+      default: it buries the real device cases in noise and trains a committee
+      to ignore the tool.
     when:
-      any:
-        - attribute: output_is_directive
+      all:
+        - attribute: makes_clinical_claim
           equals: true
-        - attribute: rationale_reviewable
-          equals: false
+        - any_of:
+            - attribute: output_is_directive
+              equals: true
+            - attribute: rationale_reviewable
+              equals: false
 
   - id: fda-pccp-candidate
     posture: pccp_candidate
@@ -75,10 +86,23 @@ rules:
       A regulated model that will be retrained or updated on a cadence should
       define a PCCP up front, describing what may change, how it will be
       validated, and the impact assessment, rather than filing anew each time.
+    note: >
+      Gated on device status from 2026-07. A Predetermined Change Control Plan
+      is a mechanism for modifying a REGULATED device without a new submission.
+      Applying it to unregulated software (an ambient scribe, say) is a
+      category error that tells a committee to build regulatory machinery it
+      does not need.
     when:
       all:
         - attribute: retrained_periodically
           equals: true
+        - any_of:
+            - attribute: is_medical_device
+              equals: true
+            - attribute: processes_medical_images
+              equals: true
+            - attribute: processes_device_signals
+              equals: true
 
   - id: fda-not-device-admin
     posture: likely_not_device

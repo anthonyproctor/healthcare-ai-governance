@@ -116,6 +116,29 @@ def render(result: Assessment, frameworks: dict[str, Framework]) -> str:
             L.append(c["why"])
             L.append("")
 
+    # ---- hazards (judgement, not law) -----------------------------------
+    if result.hazards:
+        L.append("## Clinical hazards flagged")
+        L.append("")
+        L.append(
+            "**These are not legal obligations.** They are failure modes drawn "
+            "from published accounts of deployed healthcare AI causing harm. A "
+            "system can satisfy every statute above and still trip one of "
+            "these. They are listed separately so nobody mistakes judgement "
+            "for citation."
+        )
+        L.append("")
+        for h in result.hazards:
+            L.append(f"### {h.hazard.replace('_', ' ').title()}  `{h.rule_id}`")
+            L.append("")
+            L.append(h.description)
+            L.append("")
+            if h.remediation:
+                L.append(f"**What to do:** {h.remediation}")
+                L.append("")
+            L.append(f"*Basis: {h.citation}*")
+            L.append("")
+
     # ---- unknowns -------------------------------------------------------
     L.append("## Open questions")
     L.append("")

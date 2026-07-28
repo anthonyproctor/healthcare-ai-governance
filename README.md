@@ -78,6 +78,7 @@ edits.
 | **ONC HTI-1 §170.315(b)(11)** | Predictive decision support transparency. The binding US obligation most AI governance discussions miss entirely. |
 | **EU AI Act** | Risk tiering. Usually out of scope for a US-only deployer, retained because it is the vocabulary committees borrow. |
 | **NIST AI RMF 1.0** | Control catalogue plus an opinionated clinical baseline. |
+| **Clinical hazards** | Evidence-based failure modes. Explicitly **not law**, kept in a separate file and rendered under its own heading. |
 
 ## Opinion is labelled as opinion
 
@@ -88,6 +89,39 @@ where deployed clinical AI has actually failed, and the output labels them
 `opinionated baseline (not a citation)` rather than dressing them up as law.
 
 Mixing the two is how governance documents lose their credibility.
+
+## The finding that justifies the hazards layer
+
+**The case with the worst documented real-world harm is the one every legal
+layer here clears.**
+
+A population-health model trained to predict *cost* as a proxy for *need* is not
+a device, triggers no EU tier, and carries no ONC obligation. It is, statutorily,
+fine. It also assigned equal risk scores to Black and white patients who were not
+equally sick, and fixing the target variable more than doubled the fraction of
+Black patients flagged for extra care ([Obermeyer et al., Science,
+2019](https://www.science.org/doi/10.1126/science.aax4390)).
+
+A governance programme that only checks statutes approves that model without a
+second meeting. So this tool runs a hazards layer alongside the legal one, and
+keeps them visibly apart so neither borrows the other's authority.
+
+## Case library
+
+Four publicly documented archetypes, analysed in [`docs/cases/`](docs/cases/README.md):
+
+| Case | Device posture | Legal obligations | Hazards |
+|---|---|---|---|
+| Ambient clinical scribe | Not a device | EU transparency | 1 |
+| Imaging triage (LVO) | **Device** | Device pathway | 1 |
+| Sepsis early warning | **Device** | ONC source attributes, local validation | 1 |
+| Population health on cost | Not a device | Local validation only | **3** |
+
+Building these found two over-firing bugs the original tests missed, because
+those tests shared the code's assumptions. Both are now gated with regression
+tests, and one existing test had to be corrected for pinning the buggy
+behaviour. **Over-firing is not a safe default:** a tool that flags everything
+buries the real findings and trains its audience to stop reading.
 
 ## Worked example
 

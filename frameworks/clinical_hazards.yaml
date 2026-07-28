@@ -1,0 +1,129 @@
+id: clinical_hazards
+name: Clinical AI failure modes (evidence-based, NOT legal obligations)
+version: "2026-07"
+authority: >
+  None. This file has no legal force whatsoever. Every rule here is derived
+  from published, peer-reviewed accounts of deployed healthcare AI failing, and
+  is included because a governance intake that only checks statutes will pass a
+  model that is lawful and harmful at the same time.
+
+# ---------------------------------------------------------------------------
+# WHY THIS FILE IS SEPARATE
+# The other four framework files encode law. This one encodes judgement. They
+# are kept apart, and rendered apart, because the fastest way to destroy the
+# credibility of a governance document is to let an opinion wear a citation's
+# clothing. Everything below is labelled a HAZARD, never an obligation, and the
+# dossier prints it under its own heading.
+# ---------------------------------------------------------------------------
+
+is_advisory: true
+
+rules:
+  - id: hazard-proxy-target
+    hazard: proxy_target_bias
+    citation: >
+      Obermeyer et al., "Dissecting racial bias in an algorithm used to manage
+      the health of populations", Science 366:447 (2019). NOT A LEGAL CITATION.
+    description: >
+      The model is trained to predict a PROXY for the thing you actually care
+      about, most often cost or utilisation standing in for clinical need.
+      Because access to care is unequally distributed, a cost proxy encodes that
+      inequality and systematically understates need for populations that
+      historically received less care. In the documented case, Black patients
+      had to be considerably sicker than white patients to receive the same
+      risk score. The model was accurate at predicting cost and wrong about
+      health, and no fairness metric computed against the proxy would have
+      caught it.
+    remediation: >
+      Name the target variable explicitly. If it is cost, utilisation, prior
+      admissions, or billing intensity, treat it as a proxy and validate the
+      score against a direct clinical measure stratified by race, payer,
+      language, and geography before go-live.
+    when:
+      any:
+        - attribute: target_is_proxy
+          equals: true
+        - attribute: target_variable
+          in: [cost, utilization, prior_spend, billing_intensity, claims_volume]
+
+  - id: hazard-automation-bias
+    hazard: automation_bias
+    citation: >
+      Established human-factors literature on automation bias in clinical
+      decision support. NOT A LEGAL CITATION.
+    description: >
+      The system presents an output the clinician cannot interrogate, so
+      clinicians drift from "considering" it to "deferring" to it. This is the
+      same fact pattern that also breaks the FDA CDS exclusion, which is why an
+      unreviewable rationale shows up twice in this tool: it is both a
+      regulatory trigger and a safety hazard, and they are separate problems.
+    remediation: >
+      Surface the contributing factors alongside the score. Measure override
+      rates and investigate when they collapse toward zero, because unanimous
+      agreement with a model usually means nobody is checking it.
+    when:
+      all:
+        - attribute: rationale_reviewable
+          equals: false
+        - attribute: makes_clinical_claim
+          equals: true
+
+  - id: hazard-alert-burden
+    hazard: alert_fatigue
+    citation: >
+      Published evaluations of sepsis early-warning deployments reporting high
+      alert volume with low positive predictive value. NOT A LEGAL CITATION.
+    description: >
+      A model firing continuously into a clinical workflow at low precision
+      consumes attention that has an opportunity cost measured in patient harm
+      elsewhere on the unit. Sensitivity bought with alert volume is not free,
+      and the cost lands on people who cannot decline it.
+    remediation: >
+      Budget the alert. State, before go-live, the acceptable alerts-per-nurse
+      -per-shift and the minimum positive predictive value, and treat a breach
+      of either as a rollback trigger rather than a tuning opportunity.
+    when:
+      all:
+        - attribute: fires_unsolicited_alerts
+          equals: true
+        - attribute: alert_precision_characterized
+          equals: false
+
+  - id: hazard-external-validation-gap
+    hazard: unvalidated_transfer
+    citation: >
+      Wong et al., "External Validation of a Widely Implemented Proprietary
+      Sepsis Prediction Model in Hospitalized Patients", JAMA Internal Medicine
+      181:1065 (2021). NOT A LEGAL CITATION.
+    description: >
+      Performance is asserted from the development setting and has not been
+      reproduced in a population resembling yours. Case mix, documentation
+      habits, coding practice, and baseline prevalence all shift discrimination
+      and calibration. Vendor metrics describe the vendor's patients.
+    remediation: >
+      Silent-run against your own retrospective data and compare observed
+      performance to the claim before any clinician sees an output.
+    when:
+      any:
+        - attribute: externally_validated
+          equals: false
+        - attribute: locally_validated
+          equals: false
+
+  - id: hazard-no-retirement-path
+    hazard: no_off_switch
+    citation: Operational judgement. NOT A LEGAL CITATION.
+    description: >
+      No named accountable owner, or no documented path to disable the system
+      quickly. A model nobody owns is a model nobody will turn off when it
+      starts failing, and the failure mode of clinical AI is usually gradual
+      rather than obvious.
+    remediation: >
+      Name a single accountable clinical owner and document the disable
+      procedure, including who can invoke it out of hours and how long it takes.
+    when:
+      any:
+        - attribute: accountable_owner_named
+          equals: false
+        - attribute: disable_path_documented
+          equals: false

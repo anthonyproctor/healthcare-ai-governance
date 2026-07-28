@@ -1,0 +1,46 @@
+name: Ambient clinical documentation assistant (scribe)
+vendor: Ambient documentation vendor (archetype)
+owner: CMIO
+
+description: >
+  Passively records the clinician-patient encounter, transcribes it, and drafts
+  a structured progress note that the clinician reviews and signs before it
+  enters the legal record. No diagnosis, no risk score, no treatment
+  recommendation.
+
+  This case is the boundary test. It is the most widely deployed clinical AI
+  category in US health systems right now, and it is genuinely lower risk than
+  the predictive models, but "lower risk" is not "no governance". The
+  interesting findings here are transparency and consent, not device status.
+
+attributes:
+  makes_clinical_claim: false
+  clinical_function: documentation
+  deployment_context: ambulatory
+  # Patients are recorded. This is the whole ballgame for this use case.
+  interacts_with_patients: true
+  generates_synthetic_content: true
+
+  processes_medical_images: false
+  processes_device_signals: false
+  output_is_directive: false
+  rationale_reviewable: true
+  retrained_periodically: true
+
+  # Generative documentation is not decision support. It should NOT pull the
+  # predictive DSI obligations, and the tool should show that cleanly.
+  surfaced_in_certified_health_it: true
+  is_predictive_model: false
+  locally_tuned: false
+
+  is_medical_device: false
+  requires_notified_body: false
+  performs_social_scoring: false
+  infers_emotion: false
+
+  target_is_proxy: false
+  fires_unsolicited_alerts: false
+  externally_validated: true
+  locally_validated: false
+  accountable_owner_named: true
+  disable_path_documented: true
