@@ -37,14 +37,18 @@ consequence:
   posture: likely_device
   citation: FD&C Act 520(o)(1)(E)(iii) and (iv)
   description: >
-    Output is directive rather than advisory, or the clinician cannot
-    independently review the basis, so the CDS exclusion is unavailable.
+    Software that makes a clinical claim about an identified patient AND
+    either issues a directive output or hides its basis from the clinician
+    cannot use the CDS exclusion.
   when:
-    any:
-      - attribute: output_is_directive
+    all:
+      - attribute: makes_clinical_claim
         equals: true
-      - attribute: rationale_reviewable
-        equals: false
+      - any_of:
+          - attribute: output_is_directive
+            equals: true
+          - attribute: rationale_reviewable
+            equals: false
 ```
 
 A compliance officer who does not read Python can review that. A compliance

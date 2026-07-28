@@ -305,5 +305,27 @@ class TestRealCase(unittest.TestCase):
         self.assertIn("not legal advice", text)
 
 
+class TestDocsDoNotDrift(unittest.TestCase):
+    """The README quotes a live rule. A quoted rule that has drifted from the
+    real one is the exact failure this whole project is about, so it is pinned
+    rather than trusted."""
+
+    def test_readme_snippet_matches_the_real_rule(self):
+        readme = (ROOT / "README.md").read_text()
+        rule = next(r for r in FWS["fda_samd"].rules if r.id == "fda-device-opaque-directive")
+        # The gate is the part that drifted once already.
+        self.assertIn("makes_clinical_claim", readme)
+        self.assertIn("makes_clinical_claim", str(rule.when))
+        self.assertIn("any_of", readme)
+        self.assertIn("any_of", str(rule.when))
+
+    def test_case_table_row_count_matches_case_files(self):
+        n_cases = len(list((ROOT / "cases").glob("*.yaml")))
+        readme = (ROOT / "README.md").read_text()
+        table = readme[readme.index("| Case | Device posture"):]
+        rows = [l for l in table.splitlines() if l.startswith("| ") and "---" not in l]
+        self.assertEqual(len(rows) - 1, n_cases, "README case table is out of sync")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
