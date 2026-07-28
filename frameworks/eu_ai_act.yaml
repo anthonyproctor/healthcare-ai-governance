@@ -1,0 +1,125 @@
+id: eu_ai_act
+name: EU Artificial Intelligence Act (Regulation (EU) 2024/1689)
+version: "2026-07"
+authority: European Parliament and Council
+scope: >
+  Applies to providers placing AI systems on the EU market and to deployers
+  established in the EU, and to providers/deployers outside the EU where the
+  system output is used in the EU. A US health system with no EU footprint is
+  usually out of scope, but the tiering below is retained because it has become
+  the de facto vocabulary that US governance committees borrow.
+
+# ---------------------------------------------------------------------------
+# WHY RULES LIVE HERE AND NOT IN A PROMPT
+# A regulatory determination has to be reviewable by a compliance officer who
+# does not read Python and will never read a prompt. Each rule below states its
+# citation, its trigger, and its consequence, so a human can audit the logic and
+# a court could follow it. The LLM layer never decides tier; it only proposes
+# attribute values that these rules then evaluate.
+# ---------------------------------------------------------------------------
+
+tiers:
+  - id: unacceptable
+    label: Prohibited
+    rank: 4
+    citation: Article 5
+    consequence: Cannot be deployed. Stop.
+  - id: high
+    label: High-risk
+    rank: 3
+    citation: Article 6, Annex I and Annex III
+    consequence: >
+      Full obligations: risk management system, data governance, technical
+      documentation, logging, transparency to deployers, human oversight,
+      accuracy/robustness/cybersecurity, conformity assessment, registration.
+  - id: transparency
+    label: Limited risk (transparency obligations)
+    rank: 2
+    citation: Article 50
+    consequence: >
+      Disclosure duties. Humans must be told they are interacting with an AI
+      system, and synthetic content must be machine-readably marked.
+  - id: minimal
+    label: Minimal risk
+    rank: 1
+    citation: Not separately regulated
+    consequence: No mandatory obligations. Voluntary codes of conduct apply.
+
+rules:
+  - id: eu-annex3-5d-triage
+    tier: high
+    citation: Annex III, point 5(d)
+    description: >
+      AI systems intended to be used for dispatching, or establishing priority
+      in the dispatching of, emergency first response services, including
+      emergency healthcare patient triage systems.
+    when:
+      any:
+        - attribute: clinical_function
+          in: [emergency_triage, dispatch_prioritization]
+
+  - id: eu-annex3-5a-essential-services
+    tier: high
+    citation: Annex III, point 5(a)
+    description: >
+      AI used by public authorities to evaluate eligibility for essential public
+      assistance benefits and services, including healthcare services, and to
+      grant, reduce, revoke or reclaim them.
+    when:
+      all:
+        - attribute: clinical_function
+          in: [benefits_eligibility, coverage_determination, prior_authorization]
+        - attribute: deployer_type
+          in: [public_authority, government_payer]
+
+  - id: eu-art6-1-medical-device
+    tier: high
+    citation: Article 6(1) with Annex I (MDR/IVDR product safety route)
+    description: >
+      The AI system is a safety component of, or is itself, a product covered by
+      EU harmonised legislation listed in Annex I (notably the Medical Device
+      Regulation) AND requires third-party conformity assessment.
+    when:
+      all:
+        - attribute: is_medical_device
+          equals: true
+        - attribute: requires_notified_body
+          equals: true
+
+  - id: eu-art5-social-scoring
+    tier: unacceptable
+    citation: Article 5(1)(c)
+    description: >
+      Social scoring leading to detrimental or unfavourable treatment in social
+      contexts unrelated to the context in which the data was generated.
+    when:
+      all:
+        - attribute: performs_social_scoring
+          equals: true
+
+  - id: eu-art5-emotion-workplace
+    tier: unacceptable
+    citation: Article 5(1)(f)
+    description: >
+      Inferring emotions in the workplace, except for medical or safety reasons.
+    when:
+      all:
+        - attribute: infers_emotion
+          equals: true
+        - attribute: deployment_context
+          in: [workplace, employment]
+        - attribute: medical_or_safety_purpose
+          equals: false
+
+  - id: eu-art50-human-interaction
+    tier: transparency
+    citation: Article 50(1)
+    description: >
+      Systems intended to interact directly with natural persons must be
+      designed so the person is informed they are interacting with an AI system.
+    when:
+      any:
+        - attribute: interacts_with_patients
+          equals: true
+        - attribute: generates_synthetic_content
+          equals: true

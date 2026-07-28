@@ -1,0 +1,97 @@
+id: fda_samd
+name: FDA device / Clinical Decision Support software posture
+version: "2026-07"
+authority: US Food and Drug Administration
+scope: >
+  Determines whether a clinical AI tool is a regulated medical device, and if
+  so whether it can ship changes under a Predetermined Change Control Plan
+  rather than a new submission. This is the question that decides whether a
+  project is a six-week deployment or a two-year regulatory programme, so it
+  belongs at the front of any intake, not at the end.
+
+disclaimer: >
+  This encodes the four statutory CDS exclusion criteria as a screening aid.
+  A negative screen here means "engage regulatory counsel", not "you are
+  exempt". Device determination is a legal judgement.
+
+# Section 520(o)(1)(E) of the FD&C Act excludes CDS software from the device
+# definition only if ALL FOUR criteria hold. Failing any one pulls it back in.
+cds_exclusion_criteria:
+  - id: not_image_or_signal
+    test: >
+      Does NOT acquire, process, or analyse a medical image, a signal from an
+      in vitro diagnostic device, or a pattern/signal from a signal acquisition
+      system.
+    note: >
+      This is the criterion that most imaging and waveform AI fails immediately.
+      Anything reading a CT, an ECG waveform, or continuous monitor telemetry
+      is a device.
+  - id: displays_medical_info
+    test: Displays, analyses, or prints medical information about a patient.
+  - id: supports_recommendations
+    test: >
+      Provides recommendations to a healthcare professional, rather than a
+      specific output or directive that the professional is expected to follow.
+  - id: independent_review
+    test: >
+      Enables the professional to independently review the basis of the
+      recommendation, so they do not rely primarily on it.
+    note: >
+      An opaque score with no surfaced rationale fails this criterion. This is
+      where a great many "we are just decision support" claims break, and it is
+      the single most useful question to ask a vendor.
+
+rules:
+  - id: fda-device-imaging
+    posture: likely_device
+    citation: FD&C Act 520(o)(1)(E)(i)
+    description: >
+      Processes medical images or device signals, so the CDS exclusion is
+      unavailable.
+    when:
+      any:
+        - attribute: processes_medical_images
+          equals: true
+        - attribute: processes_device_signals
+          equals: true
+
+  - id: fda-device-opaque-directive
+    posture: likely_device
+    citation: FD&C Act 520(o)(1)(E)(iii) and (iv)
+    description: >
+      Output is directive rather than advisory, or the clinician cannot
+      independently review the basis, so the exclusion is unavailable.
+    when:
+      any:
+        - attribute: output_is_directive
+          equals: true
+        - attribute: rationale_reviewable
+          equals: false
+
+  - id: fda-pccp-candidate
+    posture: pccp_candidate
+    citation: FDA guidance on Predetermined Change Control Plans for AI-enabled device software
+    description: >
+      A regulated model that will be retrained or updated on a cadence should
+      define a PCCP up front, describing what may change, how it will be
+      validated, and the impact assessment, rather than filing anew each time.
+    when:
+      all:
+        - attribute: retrained_periodically
+          equals: true
+
+  - id: fda-not-device-admin
+    posture: likely_not_device
+    citation: General administrative software
+    description: >
+      Purely administrative or operational use with no clinical claim, for
+      example scheduling, coding support, or documentation drafting reviewed by
+      a clinician before it enters the record.
+    when:
+      all:
+        - attribute: makes_clinical_claim
+          equals: false
+        - attribute: processes_medical_images
+          equals: false
+        - attribute: processes_device_signals
+          equals: false

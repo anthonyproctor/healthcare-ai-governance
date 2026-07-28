@@ -1,0 +1,91 @@
+id: onc_hti1
+name: ONC HTI-1 Decision Support Interventions (45 CFR 170.315(b)(11))
+version: "2026-07"
+authority: HHS Assistant Secretary for Technology Policy / ONC
+scope: >
+  Binds Health IT Modules certified under the ONC Health IT Certification
+  Program. This is the obligation US health systems most often miss, because
+  people discussing "AI governance" reach for NIST or the EU AI Act and do not
+  realise that certified health IT already carries binding algorithm
+  transparency requirements in the United States.
+
+note: >
+  The duty formally sits with the certified developer, not the health system.
+  But a deployer that builds or tunes its own predictive model inside a
+  certified module inherits the practical burden, and health systems routinely
+  demand these attributes from vendors during procurement. Treat a missing
+  source-attribute set as a procurement red flag regardless of who is
+  technically liable.
+
+concepts:
+  decision_support_intervention: >
+    Functionality that supports decision-making based on algorithms or models
+    that derive relationships from training data and produce output for a user.
+  predictive_dsi: >
+    A DSI that produces output resulting from a model trained on data. This is
+    the category that triggers the source attribute disclosure set.
+  evidence_based_dsi: >
+    A DSI based on published clinical evidence rather than a trained model.
+    Carries a smaller attribute set.
+
+# FAVES: the risk-management dimensions a developer must have practices for.
+faves_dimensions:
+  - id: fairness
+    prompt: Does the model perform equitably across the populations it will touch?
+  - id: appropriateness
+    prompt: Is the model suited to this clinical context and population?
+  - id: validity
+    prompt: Does it measure what it claims to measure?
+  - id: effectiveness
+    prompt: Does it improve outcomes in real deployment, not just in validation?
+  - id: safety
+    prompt: What is the harm profile when it is wrong?
+
+# The source attribute categories a predictive DSI must be able to disclose.
+# Grouped rather than enumerated one-by-one; the point of the tool is to make a
+# committee ask for each group, not to reproduce the rule text verbatim.
+source_attribute_groups:
+  - id: details_and_output
+    label: Name, developer, and what the model outputs
+  - id: purpose
+    label: Intended use, intended patient population, intended user, and cautioned-out uses
+  - id: cautioned_use
+    label: Known risks, inappropriate settings, and out-of-scope populations
+  - id: development_details
+    label: Training data source, exclusion/inclusion criteria, demographic distribution, and time period
+  - id: fairness_in_development
+    label: Steps taken to address fairness and bias during development
+  - id: external_validation
+    label: Whether the model was validated outside its development setting, and by whom
+  - id: quantitative_performance
+    label: Performance metrics, validity, and fairness measures with the populations tested
+  - id: ongoing_maintenance
+    label: Update cadence, monitoring for drift, and retirement criteria
+  - id: update_and_tuning
+    label: Whether the deployer tuned or retrained the model locally
+
+rules:
+  - id: onc-predictive-dsi
+    citation: 45 CFR 170.315(b)(11)
+    obligation: source_attributes_required
+    description: >
+      A predictive decision support intervention surfaced through certified
+      health IT must have its full source attribute set available to users.
+    when:
+      all:
+        - attribute: surfaced_in_certified_health_it
+          equals: true
+        - attribute: is_predictive_model
+          equals: true
+
+  - id: onc-local-tuning
+    citation: 45 CFR 170.315(b)(11) source attribute on local tuning
+    obligation: local_validation_required
+    description: >
+      Where the deploying organisation tunes or retrains the model on local
+      data, the local performance must be characterised. A vendor's published
+      metrics do not transfer to a locally tuned instance.
+    when:
+      all:
+        - attribute: locally_tuned
+          equals: true

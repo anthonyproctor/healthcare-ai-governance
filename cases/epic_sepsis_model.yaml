@@ -1,0 +1,49 @@
+name: Proprietary sepsis early-warning model (Epic ESM archetype)
+vendor: EHR vendor, proprietary model
+owner: "UNASSIGNED — this is itself a finding"
+
+description: >
+  A proprietary sepsis prediction model embedded in the EHR, scoring inpatients
+  continuously and firing a best-practice alert to nursing and rapid-response
+  staff above a site-configurable threshold. Widely deployed across US health
+  systems before independent external validation existed.
+
+  This case is modelled on the publicly documented Epic Sepsis Model, whose
+  external validation (Wong et al., JAMA Internal Medicine, 2021) reported area
+  under the curve substantially below the vendor's stated performance, and
+  which missed a large share of sepsis cases while generating a high alert
+  burden. It is used here because the failure is public, well studied, and
+  illustrates precisely what a governance intake is supposed to catch BEFORE
+  deployment rather than three years after.
+
+  Nothing in this file is proprietary or drawn from any employer's environment.
+
+attributes:
+  # --- clinical framing ---
+  makes_clinical_claim: true
+  clinical_function: risk_stratification
+  deployment_context: inpatient
+  interacts_with_patients: false
+
+  # --- device screening (FD&C 520(o)(1)(E)) ---
+  processes_medical_images: false
+  processes_device_signals: false
+  output_is_directive: false
+  # The decisive one. Clinicians saw a score, not the basis for it, so they
+  # could not independently review the reasoning and in practice deferred to it.
+  rationale_reviewable: false
+  retrained_periodically: true
+
+  # --- ONC HTI-1 ---
+  surfaced_in_certified_health_it: true
+  is_predictive_model: true
+  # Sites tuned the threshold locally while relying on the vendor's published
+  # performance. Local tuning without local validation is the core error.
+  locally_tuned: true
+
+  # --- EU AI Act framing (US deployment, retained for vocabulary) ---
+  is_medical_device: false
+  requires_notified_body: false
+  performs_social_scoring: false
+  infers_emotion: false
+  generates_synthetic_content: false

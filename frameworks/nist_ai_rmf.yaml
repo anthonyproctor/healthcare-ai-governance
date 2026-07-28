@@ -1,0 +1,85 @@
+id: nist_ai_rmf
+name: NIST AI Risk Management Framework 1.0
+version: "2026-07"
+authority: National Institute of Standards and Technology
+scope: >
+  Voluntary US framework, and the one most frequently named in AI governance
+  job postings. It is not a compliance regime, it is an operating model. Its
+  value here is that it gives a committee a defensible structure for the work
+  that the binding rules (FDA, ONC) do not themselves organise.
+
+functions:
+  - id: GOVERN
+    label: Govern
+    intent: >
+      Cultivate a culture of risk management. Policies, accountability,
+      workforce, and third-party oversight. This is the function that exists
+      continuously; the other three are per-system.
+    controls:
+      - id: GOVERN-1.1
+        text: Legal and regulatory requirements are understood, managed, and documented.
+      - id: GOVERN-2.1
+        text: Roles and responsibilities for AI risk are documented and assigned.
+      - id: GOVERN-4.1
+        text: A culture exists where AI risks can be raised without retaliation.
+      - id: GOVERN-6.1
+        text: Third-party AI software and data risks are inventoried and managed.
+  - id: MAP
+    label: Map
+    intent: Establish context. What is this for, who does it touch, what could go wrong.
+    controls:
+      - id: MAP-1.1
+        text: Intended purpose, setting, and expected users are documented.
+      - id: MAP-2.3
+        text: Scientific integrity and TEVV considerations are identified.
+      - id: MAP-3.4
+        text: Operator and practitioner proficiency requirements are defined.
+      - id: MAP-5.1
+        text: Likelihood and magnitude of each identified impact are characterised.
+  - id: MEASURE
+    label: Measure
+    intent: Analyse and track. Metrics, evaluation, and monitoring over time.
+    controls:
+      - id: MEASURE-2.3
+        text: System performance is evaluated in conditions similar to deployment.
+      - id: MEASURE-2.11
+        text: Fairness and bias are evaluated and results documented.
+      - id: MEASURE-3.1
+        text: Approaches to detect and track emergent risks are in place.
+      - id: MEASURE-4.2
+        text: Feedback from end users and impacted communities is collected.
+  - id: MANAGE
+    label: Manage
+    intent: Allocate resources to treat risk. Response, recovery, and retirement.
+    controls:
+      - id: MANAGE-1.3
+        text: Responses to high-priority risks are planned and resourced.
+      - id: MANAGE-2.2
+        text: Mechanisms exist to sustain the value of the system after deployment.
+      - id: MANAGE-2.4
+        text: Mechanisms exist to supersede, disengage, or deactivate the system.
+      - id: MANAGE-4.1
+        text: Post-deployment monitoring plans are in place, including drift.
+
+# Controls that this tool always demands for a clinical-impact system,
+# regardless of what the binding regimes require. These are the ones whose
+# absence has repeatedly produced real harm in deployed healthcare AI.
+clinical_nonnegotiables:
+  - control: MEASURE-2.3
+    because: >
+      Validation on the development population is not evidence of performance
+      in yours. External validation is where most deployed clinical models have
+      failed.
+  - control: MANAGE-4.1
+    because: >
+      Clinical models drift with practice patterns, coding changes, and case
+      mix. A model with no drift monitoring is a model whose current accuracy
+      nobody knows.
+  - control: MANAGE-2.4
+    because: >
+      If you cannot turn it off quickly, you do not control it. Every clinical
+      deployment needs a named owner and a documented kill path.
+  - control: MEASURE-2.11
+    because: >
+      Healthcare models encode historical access inequities through proxies
+      like prior utilisation and cost. Fairness evaluation is not optional.
